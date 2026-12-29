@@ -1,211 +1,230 @@
-import streamlit as st
-import pandas as pd
+import math
 from datetime import date, timedelta
-import requests
+import streamlit as st
 
-st.set_page_config(
-    page_title="TripMate AI",
-    page_icon="✈️",
-    layout="wide"
-)
+st.set_page_config(page_title="TripMate AI", page_icon="🧭", layout="wide")
 
-# -------------------- SAMPLE DATA --------------------
-# These are illustrative planning estimates, not live hotel quotes or bookings.
-destinations = pd.DataFrame([
-    {"Destination": "Mirissa", "Category": "Beach", "Average_Daily_Cost": 6500, "Popularity": 9,
-     "Attractions": ["Mirissa Beach", "Coconut Tree Hill", "Secret Beach", "Weligama Bay"],
-     "Hotel": "Sample guesthouse / budget hotel", "Hotel_Nightly_Rate": 18000,
-     "Hotel_Note": "Illustrative rate for one room; confirm room capacity and current prices."},
-    {"Destination": "Galle", "Category": "Beach", "Average_Daily_Cost": 7000, "Popularity": 8,
-     "Attractions": ["Galle Fort", "Unawatuna Beach", "Jungle Beach", "Japanese Peace Pagoda"],
-     "Hotel": "Sample family hotel", "Hotel_Nightly_Rate": 24000,
-     "Hotel_Note": "Illustrative rate for one room; confirm room capacity and current prices."},
-    {"Destination": "Hikkaduwa", "Category": "Beach", "Average_Daily_Cost": 6000, "Popularity": 8,
-     "Attractions": ["Hikkaduwa Beach", "Coral Sanctuary area", "Seenigama Temple", "Narigama Beach"],
-     "Hotel": "Sample guesthouse / budget hotel", "Hotel_Nightly_Rate": 19000,
-     "Hotel_Note": "Illustrative rate for one room; confirm room capacity and current prices."},
-    {"Destination": "Ella", "Category": "Nature", "Average_Daily_Cost": 6000, "Popularity": 9,
-     "Attractions": ["Nine Arch Bridge", "Little Adam's Peak", "Ravana Falls", "Ella town"],
-     "Hotel": "Sample guesthouse", "Hotel_Nightly_Rate": 20000,
-     "Hotel_Note": "Illustrative rate for one room; confirm room capacity and current prices."},
-    {"Destination": "Nuwara Eliya", "Category": "Nature", "Average_Daily_Cost": 6500, "Popularity": 7,
-     "Attractions": ["Gregory Lake", "Victoria Park", "Pedro Tea Estate", "Hakgala area"],
-     "Hotel": "Sample family stay", "Hotel_Nightly_Rate": 22000,
-     "Hotel_Note": "Illustrative rate for one room; confirm room capacity and current prices."},
-    {"Destination": "Kandy", "Category": "Culture", "Average_Daily_Cost": 5500, "Popularity": 8,
-     "Attractions": ["Temple of the Tooth area", "Kandy Lake", "Peradeniya Botanical Gardens", "Bahirawakanda"],
-     "Hotel": "Sample city hotel", "Hotel_Nightly_Rate": 21000,
-     "Hotel_Note": "Illustrative rate for one room; confirm room capacity and current prices."},
-    {"Destination": "Sigiriya", "Category": "History", "Average_Daily_Cost": 7000, "Popularity": 9,
-     "Attractions": ["Sigiriya Rock Fortress", "Pidurangala Rock", "Dambulla Cave Temple", "Hiriwadunna"],
-     "Hotel": "Sample lodge", "Hotel_Nightly_Rate": 23000,
-     "Hotel_Note": "Illustrative rate for one room; confirm room capacity and current prices."},
-    {"Destination": "Anuradhapura", "Category": "History", "Average_Daily_Cost": 5000, "Popularity": 7,
-     "Attractions": ["Ruwanwelisaya", "Jaya Sri Maha Bodhi", "Abhayagiri", "Isurumuniya"],
-     "Hotel": "Sample guesthouse", "Hotel_Nightly_Rate": 17000,
-     "Hotel_Note": "Illustrative rate for one room; confirm room capacity and current prices."},
-])
+# Planning dataset: destination names and categories.
+# Accommodation and attraction prices below are DEMO estimates, not live hotel quotes.
+DESTINATIONS = [
+    ("Ella", "Nature", 6.9, 81.05, 1.00),
+    ("Nuwara Eliya", "Nature", 6.97, 80.77, 1.10),
+    ("Haputale", "Nature", 6.77, 80.96, 0.95),
+    ("Bandarawela", "Nature", 6.83, 80.99, 0.90),
+    ("Badulla", "Nature", 6.99, 81.05, 0.85),
+    ("Ohiya", "Nature", 6.82, 80.84, 0.90),
+    ("Belihuloya", "Nature", 6.72, 80.79, 0.80),
+    ("Horton Plains", "Nature", 6.80, 80.80, 1.00),
+    ("Knuckles", "Nature", 7.45, 80.85, 1.00),
+    ("Sinharaja", "Nature", 6.42, 80.50, 0.85),
+    ("Kitulgala", "Adventure", 6.99, 80.42, 0.85),
+    ("Riverston", "Adventure", 7.52, 80.73, 0.90),
+    ("Adam's Peak", "Adventure", 6.81, 80.50, 0.90),
+    ("Kandy", "Culture", 7.29, 80.64, 1.00),
+    ("Matale", "Culture", 7.47, 80.62, 0.85),
+    ("Dambulla", "Culture", 7.86, 80.65, 0.90),
+    ("Sigiriya", "History", 7.95, 80.75, 1.10),
+    ("Polonnaruwa", "History", 7.94, 81.00, 0.95),
+    ("Anuradhapura", "History", 8.31, 80.40, 0.90),
+    ("Mihintale", "History", 8.35, 80.51, 0.80),
+    ("Jaffna", "Culture", 9.66, 80.01, 0.90),
+    ("Trincomalee", "Beach", 8.57, 81.23, 1.00),
+    ("Nilaveli", "Beach", 8.69, 81.19, 1.00),
+    ("Pasikudah", "Beach", 7.92, 81.57, 1.05),
+    ("Arugam Bay", "Beach", 6.84, 81.84, 1.05),
+    ("Batticaloa", "Culture", 7.73, 81.70, 0.85),
+    ("Kalpitiya", "Beach", 8.23, 79.76, 0.95),
+    ("Puttalam", "Nature", 8.04, 79.84, 0.80),
+    ("Mannar", "Nature", 8.98, 79.90, 0.85),
+    ("Wilpattu", "Nature", 8.47, 80.00, 1.00),
+    ("Habarana", "Nature", 8.05, 80.75, 0.90),
+    ("Yala", "Nature", 6.37, 81.52, 1.10),
+    ("Udawalawe", "Nature", 6.44, 80.89, 0.95),
+    ("Kataragama", "Culture", 6.42, 81.33, 0.85),
+    ("Tissamaharama", "Nature", 6.28, 81.29, 0.85),
+    ("Tangalle", "Beach", 6.02, 80.79, 0.95),
+    ("Mirissa", "Beach", 5.95, 80.45, 1.10),
+    ("Galle", "Culture", 6.03, 80.22, 1.05),
+    ("Unawatuna", "Beach", 6.01, 80.25, 1.05),
+    ("Hikkaduwa", "Beach", 6.14, 80.10, 1.00),
+    ("Bentota", "Beach", 6.42, 79.99, 1.00),
+]
 
-# Approximate coordinates used only to request a weather forecast.
-COORDS = {
-    "Mirissa": (5.9485, 80.4716),
-    "Galle": (6.0535, 80.2210),
-    "Hikkaduwa": (6.1395, 80.1037),
-    "Ella": (6.8667, 81.0466),
-    "Nuwara Eliya": (6.9497, 80.7891),
-    "Kandy": (7.2906, 80.6337),
-    "Sigiriya": (7.9570, 80.7603),
-    "Anuradhapura": (8.3114, 80.4037),
+ATTRACTIONS = {
+    "Ella": ["Nine Arches Bridge", "Little Adam's Peak", "Ella town"],
+    "Nuwara Eliya": ["Gregory Lake", "Victoria Park", "Tea country viewpoints"],
+    "Kandy": ["Temple of the Tooth area", "Kandy Lake", "Peradeniya gardens"],
+    "Galle": ["Galle Fort", "Lighthouse area", "Old town streets"],
+    "Mirissa": ["Mirissa Beach", "Coconut Tree Hill", "Coastal viewpoints"],
+    "Sigiriya": ["Sigiriya Rock area", "Pidurangala area", "Habarana village"],
+    "Dambulla": ["Dambulla Cave Temple", "Ibbankatuwa area", "Local markets"],
+    "Trincomalee": ["Fort Frederick", "Koneswaram area", "Town beach"],
+    "Anuradhapura": ["Ancient city area", "Ruwanwelisaya area", "Abhayagiri area"],
+    "Polonnaruwa": ["Ancient city ruins", "Parakrama Samudra", "Gal Vihara area"],
+    "Jaffna": ["Jaffna Fort", "Nallur area", "Library area"],
+    "Haputale": ["Lipton's Seat area", "Dambatenne Tea Factory area", "Town viewpoints"],
+    "Kitulgala": ["Kelani River area", "Forest trails", "Waterfall viewpoints"],
+    "Yala": ["Yala park area", "Kirinda Beach", "Tissamaharama lake"],
+    "Udawalawe": ["Udawalawe reservoir", "Elephant Transit Home area", "Nature viewpoints"],
 }
+DEFAULT_ATTRACTIONS = ["Town centre walk", "Local viewpoint", "Nearby nature or cultural site"]
 
-def get_weather(destination, start_day, end_day):
-    """Fetch a forecast when dates are within Open-Meteo's available forecast window."""
-    today = date.today()
-    if start_day < today or end_day < today:
-        return None, "Choose today or a future date to request a forecast."
-    if (end_day - today).days > 15:
-        return None, "A reliable daily forecast is not available this far ahead. Check the forecast closer to your trip."
-    lat, lon = COORDS[destination]
-    try:
-        response = requests.get(
-            "https://api.open-meteo.com/v1/forecast",
-            params={
-                "latitude": lat,
-                "longitude": lon,
-                "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code",
-                "timezone": "Asia/Colombo",
-                "start_date": start_day.isoformat(),
-                "end_date": end_day.isoformat(),
-            },
-            timeout=12,
-        )
-        response.raise_for_status()
-        return response.json().get("daily"), None
-    except requests.RequestException:
-        return None, "Live weather could not be loaded. Please check again later."
+def get_attractions(place):
+    return ATTRACTIONS.get(place, DEFAULT_ATTRACTIONS)
 
-def weather_description(code):
-    if code == 0:
-        return "Clear"
-    if code in (1, 2, 3):
-        return "Mainly clear / cloudy"
-    if code in (45, 48):
-        return "Fog"
-    if code in (51, 53, 55, 56, 57):
-        return "Drizzle"
-    if code in (61, 63, 65, 66, 67):
-        return "Rain"
-    if code in (71, 73, 75, 77):
-        return "Snow / ice"
-    if code in (80, 81, 82):
-        return "Rain showers"
-    if code in (95, 96, 99):
-        return "Thunderstorms"
-    return "Variable conditions"
+def hotel_options(place, factor):
+    # Generic accommodation types, not real hotel names or confirmed availability.
+    base = int(6500 * factor)
+    return [
+        {"name": "Budget guesthouse (sample)", "rate": base, "capacity": 2},
+        {"name": "Family lodge (sample)", "rate": int(base * 1.45), "capacity": 4},
+        {"name": "Comfort hotel (sample)", "rate": int(base * 2.0), "capacity": 4},
+    ]
 
-# -------------------- PAGE --------------------
-st.title("✈️ TripMate AI")
-st.subheader("Your Smart Sri Lankan Travel Planner")
-st.write("Plan destinations, accommodation estimates, weather and activities in one place.")
+def money(value):
+    return f"Rs. {value:,.0f}"
 
-st.info(
-    "Planning note: hotel rates and daily activity costs below are sample estimates for a student project. "
-    "They are not live prices, confirmed availability or bookings. Check directly with each property before travelling."
-)
+st.title("🧭 TripMate AI – Sri Lanka Trip Planner")
+st.caption("Plan a trip, compare estimated costs and choose accommodation and transport.")
 
-st.header("1. Tell us about your trip")
-col1, col2 = st.columns(2)
-with col1:
-    start_location = st.text_input("Starting location", value="Ratnapura")
-    start_date = st.date_input("Trip start date", value=date.today() + timedelta(days=7), min_value=date.today())
+with st.sidebar:
+    st.header("Your trip")
+    origin = st.text_input("Starting location", "Ratnapura")
+    start_date = st.date_input("Departure date", date.today() + timedelta(days=7))
+    end_date = st.date_input("Return date", start_date + timedelta(days=1))
     travellers = st.number_input("Number of travellers", min_value=1, max_value=30, value=7, step=1)
-with col2:
-    end_date = st.date_input("Trip end date", value=date.today() + timedelta(days=9), min_value=date.today())
-    total_budget = st.number_input("Total trip budget (LKR)", min_value=1000, value=200000, step=5000)
-    preference = st.selectbox("Travel preference", ["Beach", "Nature", "Culture", "History", "Any"])
+    total_budget = st.number_input("Total budget for everyone (LKR)", min_value=1000, value=80000, step=5000)
+    preference = st.selectbox("Travel preference", ["Any", "Beach", "Nature", "Culture", "History", "Adventure"])
 
+st.subheader("1. Trip details")
+days = max(1, (end_date - start_date).days + 1)
+nights = max(1, (end_date - start_date).days)
 if end_date < start_date:
-    st.error("The end date must be the same as or later than the start date.")
+    st.error("Return date must be on or after departure date.")
     st.stop()
 
-nights = (end_date - start_date).days
-trip_days = nights + 1
-st.caption(f"Trip length: {trip_days} day(s) / {nights} night(s) · {travellers} traveller(s) · Total budget: LKR {total_budget:,.0f}")
+st.info(f"{travellers} travellers · {days} days · {nights} night(s) · Total budget {money(total_budget)}")
 
-st.header("2. Find destinations that fit your budget")
-if st.button("Plan my trip", type="primary", use_container_width=True):
-    st.session_state["trip_search"] = True
+st.subheader("2. Transport planning")
+st.write("Enter the approximate one-way road distance from your starting location to the destination. TripMate AI doubles it for the return journey.")
+distance_one_way = st.number_input("Approximate one-way distance (km)", min_value=1.0, max_value=1500.0, value=150.0, step=5.0)
+round_trip_km = distance_one_way * 2
 
-if st.session_state.get("trip_search", False):
-    candidates = destinations.copy()
-    if preference != "Any":
-        candidates = candidates[candidates["Category"] == preference]
+with st.expander("Edit transport planning rates (sample assumptions)", expanded=False):
+    st.caption("These are editable planning assumptions, not live fares. Check current fares and route availability before travelling.")
+    bus_rate = st.number_input("Bus estimate per person per km (LKR)", min_value=0.0, value=8.0, step=0.5)
+    train_rate = st.number_input("Train estimate per person per km (LKR)", min_value=0.0, value=6.0, step=0.5)
+    car_rate = st.number_input("Private car estimate per km (LKR)", min_value=0.0, value=100.0, step=5.0)
+    van_rate = st.number_input("Van estimate per km (LKR)", min_value=0.0, value=130.0, step=5.0)
 
-    # One illustrative room per up to four guests. Actual room configuration must be confirmed.
-    rooms_needed = max(1, (int(travellers) + 3) // 4)
-    candidates["Estimated_Hotel_Total"] = candidates["Hotel_Nightly_Rate"] * nights * rooms_needed
-    candidates["Estimated_Activities_Transport"] = candidates["Average_Daily_Cost"] * trip_days * int(travellers)
-    candidates["Estimated_Trip_Total"] = candidates["Estimated_Hotel_Total"] + candidates["Estimated_Activities_Transport"]
-    candidates["Within_Budget"] = candidates["Estimated_Trip_Total"] <= total_budget
-    candidates = candidates.sort_values(["Within_Budget", "Popularity"], ascending=[False, False])
+transport_costs = {
+    "Public bus (estimated)": round(round_trip_km * bus_rate * travellers),
+    "Train (estimated; only if route is served)": round(round_trip_km * train_rate * travellers),
+    "Private car (estimated vehicle cost)": round(round_trip_km * car_rate),
+    "Van (estimated vehicle cost)": round(round_trip_km * van_rate),
+}
+transport_choice = st.selectbox("Choose transport", list(transport_costs.keys()))
+selected_transport_cost = transport_costs[transport_choice]
+cols = st.columns(4)
+for col, (name, cost) in zip(cols, transport_costs.items()):
+    col.metric(name.replace(" (estimated)", ""), money(cost))
+st.caption(f"Return distance used: {round_trip_km:,.0f} km. For bus/train, the estimate is per traveller; for car/van, it is per vehicle. Train routes and fares must be verified.")
 
-    st.subheader("Destination recommendations")
-    affordable = candidates[candidates["Within_Budget"]]
-    if affordable.empty:
-        st.warning("No sample destination estimate fits this budget. Try a higher budget, fewer nights, or a different preference.")
-    else:
-        st.success(f"{len(affordable)} destination(s) have sample estimates within your total budget.")
-    for _, place in candidates.iterrows():
-        with st.container(border=True):
-            st.subheader(f"{place['Destination']} · {place['Category']}")
-            st.write(f"Popularity score in our sample dataset: {place['Popularity']}/10")
-            c1, c2, c3 = st.columns(3)
-            c1.metric("Hotel estimate", f"LKR {place['Estimated_Hotel_Total']:,.0f}")
-            c2.metric("Activities + local transport", f"LKR {place['Estimated_Activities_Transport']:,.0f}")
-            c3.metric("Estimated total", f"LKR {place['Estimated_Trip_Total']:,.0f}")
-            if place["Within_Budget"]:
-                st.success("Within the entered budget (sample estimate).")
+st.subheader("3. Food and attraction estimates")
+food_per_person_day = st.number_input("Food budget per person per day (LKR)", min_value=0, value=1800, step=100)
+food_total = food_per_person_day * travellers * days
+attraction_budget_per_person = st.number_input("Attraction/entry-fee allowance per person for the whole trip (LKR)", min_value=0, value=1000, step=100)
+attraction_total = attraction_budget_per_person * travellers
+extra_allowance = st.number_input("Extra/emergency allowance for the group (LKR)", min_value=0, value=5000, step=500)
+
+st.subheader("4. Choose a destination")
+filtered = [d for d in DESTINATIONS if preference == "Any" or d[1] == preference]
+destination_names = [d[0] for d in filtered]
+destination = st.selectbox("Destination", destination_names)
+selected = next(d for d in DESTINATIONS if d[0] == destination)
+place, category, lat, lon, factor = selected
+
+st.subheader("5. Choose accommodation")
+hotels = hotel_options(place, factor)
+hotel_labels = []
+hotel_details = {}
+for h in hotels:
+    rooms = math.ceil(travellers / h["capacity"])
+    cost = h["rate"] * rooms * nights
+    label = f'{h["name"]} — {money(h["rate"])} per room/night; {rooms} room(s); total {money(cost)}'
+    hotel_labels.append(label)
+    hotel_details[label] = (h, rooms, cost)
+hotel_label = st.selectbox("Accommodation options (sample estimates)", hotel_labels)
+hotel, rooms_needed, hotel_total = hotel_details[hotel_label]
+st.caption("These are example accommodation categories and estimated rates, not actual named hotels, live prices or confirmed availability. Contact properties directly to confirm room capacity and prices.")
+
+st.subheader("6. Your estimated trip budget")
+grand_total = hotel_total + food_total + selected_transport_cost + attraction_total + extra_allowance
+remaining = total_budget - grand_total
+budget_cols = st.columns(2)
+budget_cols[0].metric("Estimated total", money(grand_total))
+budget_cols[1].metric("Budget remaining", money(remaining), delta=money(remaining))
+breakdown = {
+    "Accommodation": hotel_total,
+    "Food": food_total,
+    f"Transport – {transport_choice}": selected_transport_cost,
+    "Attractions allowance": attraction_total,
+    "Extra allowance": extra_allowance,
+}
+st.table([{"Expense": k, "Estimated group cost": money(v)} for k, v in breakdown.items()])
+
+if remaining >= 0:
+    st.success("This estimate is within your total budget.")
+else:
+    st.error(f"This plan is over budget by {money(abs(remaining))}. Try a cheaper accommodation, transport option or a lower daily food allowance.")
+
+st.subheader("7. Places to visit")
+for item in get_attractions(place):
+    st.write("• " + item)
+st.caption("Attraction suggestions are starting points. Check opening days, entry fees, weather and local conditions before travelling.")
+
+st.subheader("8. Simple day-by-day plan")
+for day in range(1, days + 1):
+    with st.expander(f"Day {day}", expanded=(day == 1)):
+        if day == 1:
+            st.write(f"Travel from {origin} to {place}. Check in, have lunch, and visit one or two nearby attractions.")
+        elif day == days:
+            st.write(f"Breakfast, visit another nearby attraction if time allows, then return from {place} to {origin}.")
+        else:
+            st.write("Breakfast, visit nearby attractions, take meal breaks and return to your accommodation.")
+
+st.subheader("9. Weather forecast")
+st.caption("A forecast can only be requested for dates supported by the weather service. This feature needs an internet connection.")
+if st.button("Check weather for selected destination"):
+    try:
+        import requests
+        forecast_days = (end_date - date.today()).days
+        if forecast_days < 0 or forecast_days > 15:
+            st.warning("Weather forecasts are generally available only for the coming days. Try dates within the next 15 days.")
+        else:
+            url = "https://api.open-meteo.com/v1/forecast"
+            params = {
+                "latitude": lat,
+                "longitude": lon,
+                "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+                "timezone": "Asia/Colombo",
+                "start_date": start_date.isoformat(),
+                "end_date": end_date.isoformat(),
+            }
+            response = requests.get(url, params=params, timeout=15)
+            response.raise_for_status()
+            weather = response.json().get("daily", {})
+            if not weather.get("time"):
+                st.warning("Weather information is not available for these dates.")
             else:
-                st.warning("Above the entered budget (sample estimate).")
-            st.write(f"**Accommodation example:** {place['Hotel']} — LKR {place['Hotel_Nightly_Rate']:,} per night per sample room.")
-            st.caption(place["Hotel_Note"] + f" Planning assumption: {rooms_needed} room(s) for {travellers} traveller(s).")
-            st.write("**Places to explore:** " + " · ".join(place["Attractions"]))
-
-    # Choose the first affordable recommendation; if none, use the top candidate for a transparent example plan.
-    selected = affordable.iloc[0] if not affordable.empty else candidates.iloc[0]
-    destination = selected["Destination"]
-    st.header(f"3. Your suggested {trip_days}-day plan: {destination}")
-    st.write(f"Starting from **{start_location}**. Confirm transport time and fares before departure.")
-
-    attractions = selected["Attractions"]
-    for day_index in range(trip_days):
-        current_day = start_date + timedelta(days=day_index)
-        with st.expander(f"Day {day_index + 1} · {current_day.strftime('%A, %d %B %Y')}", expanded=(day_index == 0)):
-            st.write(f"**Morning:** Visit {attractions[(day_index * 2) % len(attractions)]}.")
-            st.write(f"**Afternoon:** Explore {attractions[(day_index * 2 + 1) % len(attractions)]}.")
-            st.write("**Evening:** Dinner and rest at your accommodation.")
-            st.caption("Activity order is a suggested outline. Check local opening times, travel distances and conditions.")
-
-    st.header("4. Weather around your travel dates")
-    daily, weather_error = get_weather(destination, start_date, end_date)
-    if daily:
-        weather_df = pd.DataFrame({
-            "Date": daily.get("time", []),
-            "Max temp (°C)": daily.get("temperature_2m_max", []),
-            "Min temp (°C)": daily.get("temperature_2m_min", []),
-            "Rain chance (%)": daily.get("precipitation_probability_max", []),
-            "Conditions": [weather_description(x) for x in daily.get("weather_code", [])],
-        })
-        st.dataframe(weather_df, use_container_width=True, hide_index=True)
-        st.caption("Forecast supplied by Open-Meteo. Forecast availability and accuracy vary by date.")
-    else:
-        st.warning(weather_error)
-
-    st.header("5. Budget summary")
-    st.write(f"**Selected destination:** {destination}")
-    st.write(f"**Estimated total:** LKR {selected['Estimated_Trip_Total']:,.0f}")
-    st.write(f"**Remaining budget:** LKR {total_budget - selected['Estimated_Trip_Total']:,.0f}")
-    st.caption("This is an educational prototype. It does not yet search live hotel inventory, make reservations, or verify transport fares.")
+                for i, day_text in enumerate(weather["time"]):
+                    st.write(
+                        f"**{day_text}** — High {weather['temperature_2m_max'][i]}°C, "
+                        f"Low {weather['temperature_2m_min'][i]}°C, "
+                        f"Rain chance {weather['precipitation_probability_max'][i]}%"
+                    )
+    except Exception as error:
+        st.warning(f"Could not load weather right now: {error}")
 
 st.divider()
-st.caption("TripMate AI · A student project for Sri Lankan travel planning")
+st.caption("TripMate AI is a student project. All cost figures are estimates for planning, not bookings or guaranteed prices. Confirm transport fares, accommodation, entry fees and weather before departure.")
