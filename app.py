@@ -84,8 +84,127 @@ def hotel_options(place, factor):
 def money(value):
     return f"Rs. {value:,.0f}"
 
-st.title("🧭 TripMate AI – Sri Lanka Trip Planner")
-st.caption("Plan a trip, compare estimated costs and choose accommodation and transport.")
+
+# --- TripMate AI luxury green & cream theme ---
+st.markdown("""
+<style>
+:root {
+    --forest: #183d32;
+    --deep: #102c25;
+    --sage: #8da58c;
+    --cream: #f6f2e8;
+    --paper: #fffdf7;
+    --gold: #c5a56a;
+}
+.stApp {
+    background: linear-gradient(180deg, #f6f2e8 0%, #fbfaf5 48%, #f3f0e6 100%);
+    color: #24372f;
+}
+[data-testid="stHeader"] { background: rgba(246,242,232,0.92); }
+[data-testid="stSidebar"] {
+    background: #183d32;
+}
+[data-testid="stSidebar"] * { color: #fffdf7 !important; }
+[data-testid="stSidebar"] input,
+[data-testid="stSidebar"] textarea {
+    background: #fffdf7 !important;
+    color: #183d32 !important;
+}
+h1, h2, h3 {
+    color: #183d32 !important;
+    font-family: Georgia, 'Times New Roman', serif !important;
+    letter-spacing: -0.35px;
+}
+p, label, li, [data-testid="stMarkdownContainer"] {
+    color: #33483e;
+}
+div[data-testid="stMetric"] {
+    background: #fffdf7;
+    border: 1px solid #e4ddca;
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 5px 18px rgba(24,61,50,0.06);
+}
+div[data-testid="stExpander"] {
+    background: #fffdf7;
+    border: 1px solid #e4ddca;
+    border-radius: 14px;
+}
+.stButton > button {
+    background: #183d32;
+    color: #fffdf7;
+    border: 1px solid #183d32;
+    border-radius: 999px;
+    padding: 0.55rem 1.2rem;
+    font-weight: 600;
+}
+.stButton > button:hover {
+    background: #c5a56a;
+    color: #102c25;
+    border-color: #c5a56a;
+}
+div[data-baseweb="select"] > div,
+div[data-baseweb="input"] > div,
+div[data-baseweb="textarea"] > div {
+    background: #fffdf7;
+    border-color: #d9d1bd;
+    border-radius: 10px;
+}
+hr { border-color: #ded6c3; }
+.tripmate-hero {
+    background: linear-gradient(120deg, #102c25 0%, #1e4b3c 58%, #71866c 100%);
+    padding: 34px 34px 30px 34px;
+    border-radius: 22px;
+    color: #fffdf7;
+    margin: 4px 0 26px 0;
+    box-shadow: 0 12px 30px rgba(16,44,37,0.18);
+}
+.tripmate-hero h1 {
+    color: #fffdf7 !important;
+    font-size: 2.45rem;
+    margin: 0 0 8px 0;
+}
+.tripmate-hero p {
+    color: #eee9d9 !important;
+    font-size: 1.02rem;
+    margin: 0;
+}
+.tripmate-kicker {
+    color: #d8c08d;
+    text-transform: uppercase;
+    letter-spacing: 2.2px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+.tripmate-section {
+    color: #183d32;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    border-bottom: 1px solid #ded6c3;
+    padding-bottom: 8px;
+    margin: 26px 0 14px 0;
+}
+.tripmate-note {
+    background: #e9eee5;
+    border-left: 4px solid #71866c;
+    padding: 12px 15px;
+    border-radius: 8px;
+    color: #294337;
+}
+</style>
+""", unsafe_allow_html=True)
+
+st.markdown("""
+<div class="tripmate-hero">
+  <div class="tripmate-kicker">Discover • Design • Depart</div>
+  <h1>TripMate AI</h1>
+  <p>Your Sri Lankan escape, thoughtfully planned.</p>
+</div>
+""", unsafe_allow_html=True)
+
+st.markdown("<div class=\"tripmate-note\">Plan meaningful journeys across Sri Lanka, compare your estimated costs and shape a trip that fits your budget.</div>", unsafe_allow_html=True)
 
 with st.sidebar:
     st.header("Your trip")
@@ -96,7 +215,7 @@ with st.sidebar:
     total_budget = st.number_input("Total budget for everyone (LKR)", min_value=1000, value=80000, step=5000)
     preference = st.selectbox("Travel preference", ["Any", "Beach", "Nature", "Culture", "History", "Adventure"])
 
-st.subheader("1. Trip details")
+st.markdown('<div class="tripmate-section">1. Trip details</div>', unsafe_allow_html=True)
 days = max(1, (end_date - start_date).days + 1)
 nights = max(1, (end_date - start_date).days)
 if end_date < start_date:
@@ -105,7 +224,7 @@ if end_date < start_date:
 
 st.info(f"{travellers} travellers · {days} days · {nights} night(s) · Total budget {money(total_budget)}")
 
-st.subheader("2. Transport planning")
+st.markdown('<div class="tripmate-section">2. Transport planning</div>', unsafe_allow_html=True)
 st.write("Enter the approximate one-way road distance from your starting location to the destination. TripMate AI doubles it for the return journey.")
 distance_one_way = st.number_input("Approximate one-way distance (km)", min_value=1.0, max_value=1500.0, value=150.0, step=5.0)
 round_trip_km = distance_one_way * 2
@@ -130,21 +249,21 @@ for col, (name, cost) in zip(cols, transport_costs.items()):
     col.metric(name.replace(" (estimated)", ""), money(cost))
 st.caption(f"Return distance used: {round_trip_km:,.0f} km. For bus/train, the estimate is per traveller; for car/van, it is per vehicle. Train routes and fares must be verified.")
 
-st.subheader("3. Food and attraction estimates")
+st.markdown('<div class="tripmate-section">3. Food and attraction estimates</div>', unsafe_allow_html=True)
 food_per_person_day = st.number_input("Food budget per person per day (LKR)", min_value=0, value=1800, step=100)
 food_total = food_per_person_day * travellers * days
 attraction_budget_per_person = st.number_input("Attraction/entry-fee allowance per person for the whole trip (LKR)", min_value=0, value=1000, step=100)
 attraction_total = attraction_budget_per_person * travellers
 extra_allowance = st.number_input("Extra/emergency allowance for the group (LKR)", min_value=0, value=5000, step=500)
 
-st.subheader("4. Choose a destination")
+st.markdown('<div class="tripmate-section">4. Choose a destination</div>', unsafe_allow_html=True)
 filtered = [d for d in DESTINATIONS if preference == "Any" or d[1] == preference]
 destination_names = [d[0] for d in filtered]
 destination = st.selectbox("Destination", destination_names)
 selected = next(d for d in DESTINATIONS if d[0] == destination)
 place, category, lat, lon, factor = selected
 
-st.subheader("5. Choose accommodation")
+st.markdown('<div class="tripmate-section">5. Choose accommodation</div>', unsafe_allow_html=True)
 hotels = hotel_options(place, factor)
 hotel_labels = []
 hotel_details = {}
@@ -158,7 +277,7 @@ hotel_label = st.selectbox("Accommodation options (sample estimates)", hotel_lab
 hotel, rooms_needed, hotel_total = hotel_details[hotel_label]
 st.caption("These are example accommodation categories and estimated rates, not actual named hotels, live prices or confirmed availability. Contact properties directly to confirm room capacity and prices.")
 
-st.subheader("6. Your estimated trip budget")
+st.markdown('<div class="tripmate-section">6. Your estimated trip budget</div>', unsafe_allow_html=True)
 grand_total = hotel_total + food_total + selected_transport_cost + attraction_total + extra_allowance
 remaining = total_budget - grand_total
 budget_cols = st.columns(2)
@@ -178,12 +297,12 @@ if remaining >= 0:
 else:
     st.error(f"This plan is over budget by {money(abs(remaining))}. Try a cheaper accommodation, transport option or a lower daily food allowance.")
 
-st.subheader("7. Places to visit")
+st.markdown('<div class="tripmate-section">7. Places to visit</div>', unsafe_allow_html=True)
 for item in get_attractions(place):
     st.write("• " + item)
 st.caption("Attraction suggestions are starting points. Check opening days, entry fees, weather and local conditions before travelling.")
 
-st.subheader("8. Simple day-by-day plan")
+st.markdown('<div class="tripmate-section">8. Simple day-by-day plan</div>', unsafe_allow_html=True)
 for day in range(1, days + 1):
     with st.expander(f"Day {day}", expanded=(day == 1)):
         if day == 1:
@@ -193,7 +312,7 @@ for day in range(1, days + 1):
         else:
             st.write("Breakfast, visit nearby attractions, take meal breaks and return to your accommodation.")
 
-st.subheader("9. Weather forecast")
+st.markdown('<div class="tripmate-section">9. Weather forecast</div>', unsafe_allow_html=True)
 st.caption("A forecast can only be requested for dates supported by the weather service. This feature needs an internet connection.")
 if st.button("Check weather for selected destination"):
     try:
